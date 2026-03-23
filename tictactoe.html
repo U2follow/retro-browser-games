@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic-Tac-Toe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --x: #ff4d6d;
+      --o: #4cc9f0;
+      --purple: #c77dff;
+    }
+
+    body {
+      font-family: 'Orbitron', 'Segoe UI', sans-serif;
+      background: #080818;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Background orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.18;
+      pointer-events: none;
+      animation: floatOrb 9s ease-in-out infinite;
+    }
+    .orb1 { width: 550px; height: 550px; background: var(--x); top: -140px; left: -140px; animation-delay: 0s; }
+    .orb2 { width: 450px; height: 450px; background: var(--o); bottom: -140px; right: -140px; animation-delay: -4.5s; }
+    .orb3 { width: 320px; height: 320px; background: var(--purple); top: calc(50% - 160px); left: calc(50% - 160px); animation-delay: -2.25s; }
+
+    @keyframes floatOrb {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50%       { transform: translateY(-30px) scale(1.08); }
+    }
+
+    /* Confetti canvas */
+    #confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Game card */
+    .card {
+      position: relative;
+      z-index: 1;
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 28px;
+      padding: 2.5rem 2.8rem 2.2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.4rem;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.55);
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 900;
+      letter-spacing: 7px;
+      background: linear-gradient(90deg, var(--x), var(--purple) 50%, var(--o));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Scores */
+    #scores {
+      display: flex;
+      gap: 0.9rem;
+      width: 100%;
+    }
+
+    .score-box {
+      flex: 1;
+      text-align: center;
+      padding: 0.7rem 0.5rem;
+      background: rgba(255,255,255,0.05);
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .score-label {
+      font-size: 0.52rem;
+      letter-spacing: 2px;
+      opacity: 0.55;
+      margin-bottom: 0.25rem;
+    }
+
+    .score-num {
+      font-size: 1.9rem;
+      font-weight: 700;
+    }
+
+    .score-num.bump { animation: bump 0.3s ease; }
+
+    @keyframes bump {
+      0%   { transform: scale(1); }
+      45%  { transform: scale(1.45); }
+      100% { transform: scale(1); }
+    }
+
+    .x-score  .score-label, .x-score  .score-num { color: var(--x); }
+    .o-score  .score-label, .o-score  .score-num { color: var(--o); }
+    .tie-score .score-label, .tie-score .score-num { color: #888; }
+
+    /* Turn indicator */
+    #turns {
+      display: flex;
+      gap: 0.8rem;
+    }
+
+    .turn-box {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 1.1rem;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      font-size: 0.62rem;
+      letter-spacing: 2px;
+      opacity: 0.3;
+      transition: opacity 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .turn-box svg { width: 16px; height: 16px; }
+
+    .turn-box.active { opacity: 1; animation: glowPulse 1.6s ease-in-out infinite; }
+    .turn-box.x-turn.active { border-color: var(--x); color: var(--x); }
+    .turn-box.o-turn.active { border-color: var(--o); color: var(--o); }
+
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 0 0px transparent; }
+      50%       { box-shadow: 0 0 14px currentColor; }
+    }
+
+    /* Result status */
+    #status {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      min-height: 1.3rem;
+      opacity: 0;
+      transform: translateY(8px) scale(0.95);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    #status.show { opacity: 1; transform: translateY(0) scale(1); }
+    #status.x-wins { color: var(--x); }
+    #status.o-wins { color: var(--o); }
+    #status.tie    { color: #aaa; }
+
+    /* Board */
+    #board-wrap { position: relative; }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 115px);
+      grid-template-rows:    repeat(3, 115px);
+      gap: 10px;
+    }
+
+    .cell {
+      background: rgba(255,255,255,0.045);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .cell:hover:not(.taken) {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.22);
+      transform: scale(1.04);
+    }
+
+    .cell svg { width: 68px; height: 68px; overflow: visible; }
+
+    /* X draw animation */
+    .xl {
+      stroke: var(--x);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 90;
+      stroke-dashoffset: 90;
+      animation: drawStroke 0.22s ease forwards;
+    }
+    .xl:nth-child(2) { animation-delay: 0.14s; }
+
+    /* O draw animation */
+    .oc {
+      fill: none;
+      stroke: var(--o);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      animation: drawStroke 0.38s ease forwards;
+    }
+
+    @keyframes drawStroke { to { stroke-dashoffset: 0; } }
+
+    /* Win cell highlight */
+    .cell.x.win { background: rgba(255,77,109,0.18); border-color: var(--x); animation: winPop 0.4s ease; }
+    .cell.o.win { background: rgba(76,201,240,0.18); border-color: var(--o); animation: winPop 0.4s ease; }
+
+    @keyframes winPop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    /* Win line SVG overlay */
+    #win-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    #win-line {
+      stroke: rgba(255,255,255,0.85);
+      stroke-width: 5;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 8px white);
+      stroke-dasharray: 600;
+      stroke-dashoffset: 600;
+      transition: stroke-dashoffset 0.42s ease 0.18s;
+    }
+
+    #win-line.drawn { stroke-dashoffset: 0; }
+
+    /* New game button */
+    #reset {
+      padding: 0.75rem 2.6rem;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--x), var(--purple), var(--o));
+      background-size: 250% 250%;
+      animation: gradShift 3.5s ease infinite;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    #reset:hover  { transform: scale(1.06) translateY(-2px); box-shadow: 0 10px 28px rgba(199,125,255,0.45); }
+    #reset:active { transform: scale(0.97); }
+
+    @keyframes gradShift {
+      0%   { background-position: 0%   50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0%   50%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+  <canvas id="confetti"></canvas>
+
+  <div class="card">
+    <h1>TIC-TAC-TOE</h1>
+
+    <div id="scores">
+      <div class="score-box x-score">
+        <div class="score-label">PLAYER X</div>
+        <div class="score-num" id="scoreX">0</div>
+      </div>
+      <div class="score-box tie-score">
+        <div class="score-label">TIES</div>
+        <div class="score-num" id="scoreTie">0</div>
+      </div>
+      <div class="score-box o-score">
+        <div class="score-label">PLAYER O</div>
+        <div class="score-num" id="scoreO">0</div>
+      </div>
+    </div>
+
+    <div id="turns">
+      <div class="turn-box x-turn active" id="xTurn">
+        <svg viewBox="0 0 24 24"><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><line x1="20" y1="4" x2="4" y2="20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        TURN
+      </div>
+      <div class="turn-box o-turn" id="oTurn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+        TURN
+      </div>
+    </div>
+
+    <div id="status"></div>
+
+    <div id="board-wrap">
+      <div id="board">
+        <div class="cell" data-i="0"></div>
+        <div class="cell" data-i="1"></div>
+        <div class="cell" data-i="2"></div>
+        <div class="cell" data-i="3"></div>
+        <div class="cell" data-i="4"></div>
+        <div class="cell" data-i="5"></div>
+        <div class="cell" data-i="6"></div>
+        <div class="cell" data-i="7"></div>
+        <div class="cell" data-i="8"></div>
+      </div>
+      <svg id="win-svg">
+        <line id="win-line" x1="0" y1="0" x2="0" y2="0"/>
+      </svg>
+    </div>
+
+    <button id="reset">NEW GAME</button>
+  </div>
+
+  <script>
+    const cells    = document.querySelectorAll('.cell');
+    const statusEl = document.getElementById('status');
+    const scoreX   = document.getElementById('scoreX');
+    const scoreO   = document.getElementById('scoreO');
+    const scoreTie = document.getElementById('scoreTie');
+    const xTurnEl  = document.getElementById('xTurn');
+    const oTurnEl  = document.getElementById('oTurn');
+    const winSvg   = document.getElementById('win-svg');
+    const winLine  = document.getElementById('win-line');
+
+    const WINS = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    // Percentage-based line coords [x1%, y1%, x2%, y2%]
+    // Board: 3×115px cells + 2×10px gaps = 365px
+    // Cell centers at 57.5, 182.5, 307.5 → ~15.75%, 50%, 84.25%
+    const LINE = {
+      '0,1,2': [8, 15.75, 92, 15.75],
+      '3,4,5': [8, 50,    92, 50   ],
+      '6,7,8': [8, 84.25, 92, 84.25],
+      '0,3,6': [15.75, 8, 15.75, 92],
+      '1,4,7': [50,    8, 50,    92],
+      '2,5,8': [84.25, 8, 84.25, 92],
+      '0,4,8': [8, 8, 92, 92],
+      '2,4,6': [92, 8, 8, 92],
+    };
+
+    let board = Array(9).fill('');
+    let cur = 'X';
+    let over = false;
+    let scores = { X: 0, O: 0, Tie: 0 };
+
+    const mkX = () => `<svg viewBox="0 0 100 100"><line class="xl" x1="20" y1="20" x2="80" y2="80"/><line class="xl" x1="80" y1="20" x2="20" y2="80"/></svg>`;
+    const mkO = () => `<svg viewBox="0 0 100 100"><circle class="oc" cx="50" cy="50" r="35"/></svg>`;
+
+    cells.forEach(cell => cell.addEventListener('click', () => {
+      const i = +cell.dataset.i;
+      if (over || board[i]) return;
+
+      board[i] = cur;
+      cell.innerHTML = cur === 'X' ? mkX() : mkO();
+      cell.classList.add(cur.toLowerCase(), 'taken');
+
+      const winCombo = getWin();
+      if (winCombo) {
+        winCombo.forEach(idx => cells[idx].classList.add('win'));
+        drawWinLine(winCombo);
+        showStatus(`${cur} WINS!`, cur === 'X' ? 'x-wins' : 'o-wins');
+        scores[cur]++;
+        bump(cur === 'X' ? scoreX : scoreO);
+        updateScores();
+        over = true;
+        setTurn(null);
+        confetti(cur);
+      } else if (board.every(v => v)) {
+        showStatus("IT'S A TIE!", 'tie');
+        scores.Tie++;
+        bump(scoreTie);
+        updateScores();
+        over = true;
+        setTurn(null);
+      } else {
+        cur = cur === 'X' ? 'O' : 'X';
+        setTurn(cur);
+      }
+    }));
+
+    document.getElementById('reset').addEventListener('click', reset);
+
+    function getWin() {
+      for (const [a,b,c] of WINS)
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) return [a,b,c];
+      return null;
+    }
+
+    function setTurn(p) {
+      xTurnEl.classList.toggle('active', p === 'X');
+      oTurnEl.classList.toggle('active', p === 'O');
+    }
+
+    function showStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = cls;
+      requestAnimationFrame(() => statusEl.classList.add('show'));
+    }
+
+    function clearStatus() {
+      statusEl.className = '';
+      statusEl.textContent = '';
+    }
+
+    function drawWinLine(combo) {
+      const key = combo.join(',');
+      const c = LINE[key];
+      if (!c) return;
+      const { width: w, height: h } = winSvg.getBoundingClientRect();
+      winLine.setAttribute('x1', c[0]/100*w);
+      winLine.setAttribute('y1', c[1]/100*h);
+      winLine.setAttribute('x2', c[2]/100*w);
+      winLine.setAttribute('y2', c[3]/100*h);
+      requestAnimationFrame(() => winLine.classList.add('drawn'));
+    }
+
+    function clearWinLine() {
+      winLine.classList.remove('drawn');
+      ['x1','y1','x2','y2'].forEach(a => winLine.setAttribute(a, 0));
+    }
+
+    function bump(el) {
+      el.classList.remove('bump');
+      void el.offsetWidth;
+      el.classList.add('bump');
+    }
+
+    function updateScores() {
+      scoreX.textContent = scores.X;
+      scoreO.textContent = scores.O;
+      scoreTie.textContent = scores.Tie;
+    }
+
+    function reset() {
+      board = Array(9).fill('');
+      cur = 'X';
+      over = false;
+      clearStatus();
+      clearWinLine();
+      setTurn('X');
+      cells.forEach(c => { c.innerHTML = ''; c.className = 'cell'; });
+    }
+
+    /* ── Confetti ── */
+    const canvas = document.getElementById('confetti');
+    const ctx    = canvas.getContext('2d');
+    let particles = [];
+    let raf = null;
+
+    function resizeCanvas() { canvas.width = innerWidth; canvas.height = innerHeight; }
+    addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function confetti(winner) {
+      const baseColor = winner === 'X' ? '#ff4d6d' : '#4cc9f0';
+      const palette   = [baseColor, '#ffffff', '#c77dff', '#ffd700'];
+      particles = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -10,
+        vx: (Math.random() - 0.5) * 5,
+        vy: Math.random() * 3.5 + 2,
+        size: Math.random() * 9 + 4,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        rot: Math.random() * 360,
+        rotV: (Math.random() - 0.5) * 12,
+        rect: Math.random() > 0.45,
+      }));
+      if (raf) cancelAnimationFrame(raf);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.y < canvas.height + 30);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.rot += p.rotV;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * Math.PI / 180);
+        ctx.fillStyle = p.color;
+        if (p.rect) ctx.fillRect(-p.size/2, -p.size/4, p.size, p.size/2);
+        else { ctx.beginPath(); ctx.arc(0, 0, p.size/2, 0, Math.PI*2); ctx.fill(); }
+        ctx.restore();
+      }
+      if (particles.length) raf = requestAnimationFrame(animateConfetti);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  </script>
+</body>
+</html>
