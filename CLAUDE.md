@@ -15,11 +15,30 @@ Or via the shell: `start "" "C:\Users\shane daly\OneDrive\Desktop\Claude1\shoote
 
 There is no build step, no package manager, no bundler, and no server required.
 
+## Git Workflow — Required
+
+After every meaningful unit of work — a new feature, a bug fix, a tuning change, a refactor — you must commit and push to GitHub before moving on. Never leave work uncommitted at the end of a session.
+
+```bash
+git add <changed files>
+git commit -m "short imperative summary
+
+Optional body explaining what changed and why."
+git push
+```
+
+**Commit message rules:**
+- First line: imperative mood, ≤72 chars (e.g. `Add shield power-up to wave 5+`, `Fix fast enemy zigzag leaving canvas bounds`)
+- Scope the message to what actually changed — one concern per commit
+- If a session covers multiple distinct changes, make multiple commits, not one large one
+
+**Remote:** `https://github.com/U2follow/retro-browser-games` on branch `master`.
+If a push fails with an auth error, run `gh auth setup-git` then retry.
+
 ## Repository Conventions
 
 - **Single-file architecture**: Each game lives entirely in one `.html` file — markup, styles, and script all inline. Do not split into separate files.
 - **No external JS libraries**: Google Fonts (`Orbitron`) is the only external dependency. All logic is vanilla JS.
-- **Commit + push on every meaningful change**: After each feature or fix, commit with a descriptive message and push to `origin/master` on GitHub (`https://github.com/U2follow/retro-browser-games`).
 
 ## shooter.html Architecture
 
